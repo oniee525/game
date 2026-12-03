@@ -917,6 +917,18 @@
   $('challenge').addEventListener('click', shareChallenge);
 
   // ------------------------------------------------------------
+  // 화면 확대/축소 막기 (나중에 돋보기 기능으로 따로 제공)
+  // 아이폰 사파리는 viewport 설정의 확대 금지를 무시할 때가 있어서 직접 막는다.
+  // ------------------------------------------------------------
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (type) {
+    document.addEventListener(type, function (ev) { ev.preventDefault(); }, { passive: false });
+  });
+  document.addEventListener('touchmove', function (ev) {
+    if (ev.touches && ev.touches.length > 1) ev.preventDefault(); // 두 손가락 = 확대 시도
+  }, { passive: false });
+  document.addEventListener('dblclick', function (ev) { ev.preventDefault(); }, { passive: false });
+
+  // ------------------------------------------------------------
   // 시작
   // ------------------------------------------------------------
   applyTheme();

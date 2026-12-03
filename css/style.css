@@ -70,7 +70,7 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
-  touch-action: manipulation; /* 버튼을 빨리 두 번 눌러도 화면이 확대되지 않게 */
+  touch-action: pan-x pan-y; /* 스크롤만 허용하고 두 손가락 확대·두 번 탭 확대는 막기 */
 }
 
 .app {
