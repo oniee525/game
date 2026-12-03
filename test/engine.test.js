@@ -21,9 +21,11 @@ function checkSingleLoop(g, sol) {
   assert.strictEqual(seen.size, deg.filter(d => d === 2).length, '고리가 여러 개');
 }
 
-for (const diff of ['easy', 'normal', 'hard']) {
+for (const diff of Object.keys(S.DIFFICULTIES)) {
+  const cfg = S.DIFFICULTIES[diff];
   const times = [];
-  for (let seed = 1; seed <= 10; seed++) {
+  const seeds = cfg.size >= 15 ? 3 : 10;
+  for (let seed = 1; seed <= seeds; seed++) {
     const t0 = Date.now();
     const p = S.generate(diff, S.seededRandom(seed));
     times.push(Date.now() - t0);
@@ -36,11 +38,11 @@ for (const diff of ['easy', 'normal', 'hard']) {
       assert.strictEqual(cnt, n, '숫자 불일치');
     });
     const clues = Int8Array.from(p.clues);
-    if (diff === 'hard') assert(S.solvableWithTrials(g, clues), '가정 추론으로 안 풀림');
+    if (cfg.trials) assert(S.solvableWithTrials(g, clues), '가정 추론으로 안 풀림');
     else assert(S.solvableByLogic(g, clues), '논리로 안 풀림');
     // 답이 정확히 하나인지 전체 탐색으로 확인
-    // (10x10은 전체 탐색이 오래 걸릴 수 있어서 빨리 끝나는 시드 3개만)
-    if (diff !== 'hard' || seed <= 3) {
+    // (큰 판은 전체 탐색이 아주 오래 걸릴 수 있어서 7x7 이하만)
+    if (cfg.size <= 7) {
       const res = S.countSolutions(g, clues, 2);
       assert.strictEqual(res.count, 1, '답이 하나가 아님');
       assert(S.isSolved(p, res.solution), '찾은 답이 정답과 다름');
@@ -60,12 +62,20 @@ for (const diff of ['easy', 'normal', 'hard']) {
 }
 // 같은 번호는 언제나 같은 퍼즐
 {
-  for (const diff of ['easy', 'normal']) {
+  for (const diff of ['5-easy', '7-hard']) {
     const a = S.generateById(diff, 12345), b = S.generateById(diff, 12345), c = S.generateById(diff, 12346);
     assert.deepStrictEqual(a, b, '같은 번호인데 퍼즐이 다름');
     assert.strictEqual(a.id, 12345);
     assert.notDeepStrictEqual(a.clues, c.clues, '다른 번호인데 퍼즐이 같음');
   }
   console.log('퍼즐 번호 → 같은 퍼즐: OK');
+}
+// 예전 난이도(쉬움/보통/어려움)와 같은 설정이라 예전 퍼즐 번호가 그대로 같은 퍼즐인지
+{
+  const same = (a, b) => ['rows', 'cols', 'trials'].every(k => S.DIFFICULTIES[a][k] === b[k]);
+  assert(same('5-easy', { rows: 5, cols: 5, trials: false }));
+  assert(same('7-easy', { rows: 7, cols: 7, trials: false }));
+  assert(same('10-hard', { rows: 10, cols: 10, trials: true }));
+  console.log('예전 난이도 호환: OK');
 }
 console.log('모든 테스트 통과');

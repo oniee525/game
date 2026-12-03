@@ -109,6 +109,10 @@ h1 { margin: 0; font-size: 22px; text-align: center; letter-spacing: -0.5px; }
 .difficulty {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+}
+.difficulty.sizes { grid-template-columns: repeat(4, 1fr); }
+.difficulty.levels { grid-template-columns: repeat(2, 1fr); margin-top: -4px; }
+.difficulty {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -280,7 +284,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
   border: 0; background: transparent; color: var(--muted);
   font-size: 20px; cursor: pointer; padding: 4px 8px;
 }
-.record-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.record-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.record-tabs.levels { grid-template-columns: repeat(2, 1fr); margin-top: 6px; }
 .record-tabs button {
   border: 1px solid var(--border); border-radius: 9px; padding: 8px 4px;
   background: transparent; color: var(--text); font: inherit; font-size: 14px; cursor: pointer;

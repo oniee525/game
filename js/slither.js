@@ -377,14 +377,24 @@
     };
   }
 
-  // 난이도 설정
-  // trials: false → 기본 규칙만으로 풀리는 퍼즐
-  //         true  → "그어보면 모순" 식의 가정 추론까지 필요할 수 있는 퍼즐
-  var DIFFICULTIES = {
-    easy:   { label: '쉬움',   rows: 5,  cols: 5,  trials: false },
-    normal: { label: '보통',   rows: 7,  cols: 7,  trials: false },
-    hard:   { label: '어려움', rows: 10, cols: 10, trials: true }
-  };
+  // 난이도 설정: 판 크기 x 단계
+  // trials: false → 기본 규칙만으로 풀리는 퍼즐 (입문)
+  //         true  → "그어보면 모순" 식의 가정 추론까지 필요할 수 있는 퍼즐 (조금 어려움)
+  var SIZES = [5, 7, 10, 15];
+  var LEVELS = [
+    { key: 'easy', label: '입문', trials: false },
+    { key: 'hard', label: '조금 어려움', trials: true }
+  ];
+  var DIFFICULTIES = {};
+  SIZES.forEach(function (n) {
+    LEVELS.forEach(function (lv) {
+      DIFFICULTIES[n + '-' + lv.key] = {
+        label: n + '×' + n + ' ' + lv.label,
+        size: n, level: lv.key, levelLabel: lv.label,
+        rows: n, cols: n, trials: lv.trials
+      };
+    });
+  });
 
   // ---------------------------------------------------------------
   // 퍼즐 생성
@@ -392,7 +402,8 @@
   // ---------------------------------------------------------------
   function generate(difficulty, rand) {
     rand = rand || Math.random;
-    var cfg = DIFFICULTIES[difficulty] || DIFFICULTIES.easy;
+    var cfg = DIFFICULTIES[difficulty];
+    if (!cfg) throw new Error('알 수 없는 난이도: ' + difficulty);
     var g = makeGrid(cfg.rows, cfg.cols);
 
     for (var attempt = 0; attempt < 50; attempt++) {
@@ -446,6 +457,8 @@
   var api = {
     UNKNOWN: UNKNOWN, LINE: LINE, CROSS: CROSS,
     DIFFICULTIES: DIFFICULTIES,
+    SIZES: SIZES,
+    LEVELS: LEVELS,
     makeGrid: makeGrid,
     propagate: propagate,
     countSolutions: countSolutions,

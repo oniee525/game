@@ -7,7 +7,10 @@
   var SAVE_VERSION = 3;
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var PAD = 0.4; // 판 바깥 여백 (칸 크기 = 1)
-  var DIFFS = ['easy', 'normal', 'hard'];
+  var DIFFS = Object.keys(S.DIFFICULTIES); // '5-easy', '5-hard', '7-easy', ...
+  var DEFAULT_DIFF = '5-easy';
+  // 예전 버전 난이도 이름 → 새 이름 (만드는 방식이 같아서 퍼즐 번호도 그대로 유지)
+  var OLD_DIFFS = { easy: '5-easy', normal: '7-easy', hard: '10-hard' };
   var TOOLS = ['auto', 'line', 'cross', 'erase', 'cell'];
   var EDGE = 0, CELL = 1;           // 바뀐 것이 선인지 칸인지
   var CELL_NONE = 0, CELL_IN = 1, CELL_OUT = 2;
@@ -32,21 +35,23 @@
   var newBtn = $('new');
   var recordsDialog = $('records-dialog');
   var settingsDialog = $('settings-dialog');
-  var recordTabsEl = $('record-tabs');
   var recordSummaryEl = $('record-summary');
   var recordListEl = $('record-list');
   var openByIdForm = $('open-by-id');
   var idInput = $('puzzle-id-input');
-  var diffBtns = toArray(document.querySelectorAll('.difficulty button'));
+  var sizeBtns = toArray(document.querySelectorAll('[data-size]'));
+  var levelBtns = toArray(document.querySelectorAll('[data-level]'));
+  var recordSizeTabsEl = $('record-size-tabs');
+  var recordLevelTabsEl = $('record-level-tabs');
   var toolBtns = toArray(document.querySelectorAll('.toolbox button'));
   var settingInputs = toArray(document.querySelectorAll('[data-setting]'));
   var themeBtns = toArray(document.querySelectorAll('[data-theme-choice]'));
 
   // 저장 데이터 모양:
   // {
-  //   version, current: 'easy', tool: 'auto', settings: {...},
-  //   games: { easy: game, ... },                 난이도별 풀던 판
-  //   solved: { easy: [{ id, at, time }], ... }   완성한 퍼즐 (번호, 완성 시각, 걸린 시간 ms)
+  //   version, current: '5-easy', tool: 'auto', settings: {...},
+  //   games: { '5-easy': game, ... },                 난이도별 풀던 판
+  //   solved: { '5-easy': [{ id, at, time }], ... }   완성한 퍼즐 (번호, 완성 시각, 걸린 시간 ms)
   // }
   // game = { puzzle, state: 선 상태들, cells: 칸 색들, elapsed: 걸린 시간(ms),
   //          history: [한 번의 동작], future: [...], solved }
@@ -55,7 +60,8 @@
   var game = null;
   var grid = null;
   var edgeEls = [], crossEls = [], clueEls = [], cellEls = [];
-  var busy = false;
+  var generating = {}; // 지금 만들고 있는 난이도들 { '15-hard': true }
+  function isBusy() { return !!generating[save.current]; }
   var recordTab = save.current;
 
   function toArray(list) { return Array.prototype.slice.call(list); }
@@ -79,11 +85,25 @@
     } catch (e) { data = null; }
 
     var fresh = {
-      version: SAVE_VERSION, current: 'easy', tool: 'auto',
+      version: SAVE_VERSION, current: DEFAULT_DIFF, tool: 'auto',
       settings: Object.assign({}, DEFAULT_SETTINGS),
-      games: {}, solved: { easy: [], normal: [], hard: [] }
+      games: {}, solved: {}
     };
+    DIFFS.forEach(function (d) { fresh.solved[d] = []; });
     if (!data || typeof data !== 'object') return fresh;
+
+    // 예전 난이도 이름을 새 이름으로 옮기기
+    var rename = function (obj) {
+      if (!obj) return obj;
+      Object.keys(OLD_DIFFS).forEach(function (old) {
+        if (obj[old] !== undefined && obj[OLD_DIFFS[old]] === undefined) obj[OLD_DIFFS[old]] = obj[old];
+        delete obj[old];
+      });
+      return obj;
+    };
+    rename(data.games);
+    rename(data.solved);
+    if (OLD_DIFFS[data.current]) data.current = OLD_DIFFS[data.current];
 
     if (S.DIFFICULTIES[data.current]) fresh.current = data.current;
     if (TOOLS.indexOf(data.tool) >= 0) fresh.tool = data.tool;
@@ -102,6 +122,7 @@
         if (!g || !g.puzzle || typeof g.puzzle.id !== 'number') return;
         if (!Array.isArray(g.cells)) g.cells = new Array(g.puzzle.rows * g.puzzle.cols).fill(CELL_NONE);
         if (typeof g.elapsed !== 'number') g.elapsed = 0;
+        g.puzzle.difficulty = d;
         // 예전 되돌리기 기록 [선번호, 전, 후] → 새 형식 [[0, 선번호, 전, 후]]
         var fix = function (entry) { return typeof entry[0] === 'number' ? [[EDGE, entry[0], entry[1], entry[2]]] : entry; };
         g.history = (g.history || []).map(fix);
@@ -167,15 +188,26 @@
     return id;
   }
 
+  function showGenerating(difficulty) {
+    var cfg = S.DIFFICULTIES[difficulty];
+    var slow = cfg.size >= 15 && cfg.trials;
+    showStatus('퍼즐 만드는 중…', null, null, false, slow ? '큰 퍼즐이라 몇 초 걸릴 수 있어' : '');
+  }
+
+  // 퍼즐 만들기. 만드는 동안 다른 크기/난이도로 옮겨가도 되고,
+  // 다 만들어지면 그 난이도에 저장해뒀다가 돌아오면 보여준다.
   function newGame(difficulty, puzzleId) {
+    if (generating[difficulty]) return;
     if (!puzzleId) puzzleId = randomUnsolvedId(difficulty);
-    busy = true;
-    showStatus('퍼즐 만드는 중…');
-    updateButtons();
+    generating[difficulty] = true;
+    if (save.current === difficulty) { showGenerating(difficulty); updateButtons(); }
     requestPuzzle(difficulty, puzzleId, function (err, puzzle) {
-      busy = false;
+      delete generating[difficulty];
       if (err || !puzzle) {
-        showStatus('퍼즐을 만들지 못했어. 다시 시도해줘.', '다시 시도', function () { newGame(difficulty, puzzleId); });
+        if (save.current === difficulty) {
+          updateButtons();
+          showStatus('퍼즐을 만들지 못했어. 다시 시도해줘.', '다시 시도', function () { newGame(difficulty, puzzleId); });
+        }
         return;
       }
       save.games[difficulty] = {
@@ -202,19 +234,21 @@
   function openGame(difficulty) {
     save.current = difficulty;
     persist();
-    diffBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.diff === difficulty); });
+    renderSelectors();
 
     var g = save.games[difficulty];
     if (!g || !g.puzzle) {
       game = null;
       clearBoard();
-      newGame(difficulty);
+      if (generating[difficulty]) showGenerating(difficulty);
+      else newGame(difficulty);
       return;
     }
     game = g;
     grid = S.makeGrid(g.puzzle.rows, g.puzzle.cols);
     buildBoard();
     render();
+    if (generating[difficulty]) showGenerating(difficulty);
   }
 
   function clearBoard() {
@@ -248,8 +282,8 @@
     clearBoard();
     var R = grid.R, C = grid.C;
     var size = Math.max(R, C);
-    var lineW = size >= 10 ? 0.11 : 0.13;
-    var dotR = size >= 10 ? 0.07 : 0.08;
+    var lineW = size >= 15 ? 0.12 : size >= 10 ? 0.11 : 0.13;
+    var dotR = size >= 15 ? 0.08 : size >= 10 ? 0.07 : 0.08;
 
     var cellLayer = el('g', {}, boardEl);
     var clueLayer = el('g', {}, boardEl);
@@ -310,7 +344,7 @@
     if (game.solved) {
       showStatus('완성! 🎉', '새 퍼즐', function () { newGame(save.current); }, true,
         '걸린 시간 ' + formatTime(game.elapsed));
-    } else if (!busy) {
+    } else if (!isBusy()) {
       hideStatus();
     }
     renderInfo();
@@ -322,7 +356,7 @@
   function renderInfo() {
     if (!game) { infoEl.textContent = ''; return; }
     var p = game.puzzle;
-    infoEl.textContent = p.rows + '×' + p.cols + ' ' + S.DIFFICULTIES[save.current].label + ' · 퍼즐 번호 ' + formatId(p.id);
+    infoEl.textContent = S.DIFFICULTIES[save.current].label + ' · 퍼즐 번호 ' + formatId(p.id);
     if (findSolved(save.current, p.id)) {
       var mark = document.createElement('span');
       mark.className = 'solved-mark';
@@ -331,10 +365,21 @@
     }
   }
 
+  function diffKey(size, level) { return size + '-' + level; }
+
+  // 판 크기 / 난이도 버튼 표시 + 지금 판 크기의 난이도별 완성 개수
+  function renderSelectors() {
+    var cfg = S.DIFFICULTIES[save.current];
+    sizeBtns.forEach(function (b) { b.classList.toggle('active', Number(b.dataset.size) === cfg.size); });
+    levelBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.level === cfg.level); });
+    renderCounts();
+  }
+
   function renderCounts() {
-    DIFFS.forEach(function (d) {
-      var node = document.querySelector('[data-count="' + d + '"]');
-      if (node) node.textContent = String(save.solved[d].length);
+    var cfg = S.DIFFICULTIES[save.current];
+    S.LEVELS.forEach(function (lv) {
+      var node = document.querySelector('[data-count="' + lv.key + '"]');
+      if (node) node.textContent = String(save.solved[diffKey(cfg.size, lv.key)].length);
     });
   }
 
@@ -344,10 +389,10 @@
   }
 
   function updateButtons() {
-    var playable = !!game && !busy;
+    var playable = !!game && !isBusy();
     undoBtn.disabled = !playable || game.solved || game.history.length === 0;
     redoBtn.disabled = !playable || game.solved || game.future.length === 0;
-    newBtn.disabled = busy;
+    newBtn.disabled = isBusy();
     toolBtns.forEach(function (b) {
       var on = b.dataset.tool === save.tool;
       b.classList.toggle('active', on);
@@ -530,7 +575,7 @@
   boardEl.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
 
   boardEl.addEventListener('pointerdown', function (ev) {
-    if (!game || busy || game.solved || drag) return;
+    if (!game || isBusy() || game.solved || drag) return;
     if (ev.button !== 0 && ev.button !== 2) return;
     var p = toBoard(ev);
     if (!p) return;
@@ -607,15 +652,24 @@
   redoBtn.addEventListener('click', redo);
 
   newBtn.addEventListener('click', function () {
-    if (busy) return;
+    if (isBusy()) return;
     if (hasProgress(game) && !window.confirm('지금 퍼즐을 버리고 새 퍼즐을 만들까?')) return;
     newGame(save.current);
   });
 
-  diffBtns.forEach(function (b) {
+  function switchTo(key) {
+    if (key === save.current || !S.DIFFICULTIES[key]) return;
+    endDrag();
+    openGame(key);
+  }
+  sizeBtns.forEach(function (b) {
     b.addEventListener('click', function () {
-      if (busy || b.dataset.diff === save.current) return;
-      openGame(b.dataset.diff);
+      switchTo(diffKey(b.dataset.size, S.DIFFICULTIES[save.current].level));
+    });
+  });
+  levelBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      switchTo(diffKey(S.DIFFICULTIES[save.current].size, b.dataset.level));
     });
   });
 
@@ -631,14 +685,28 @@
   // 기록 창
   // ------------------------------------------------------------
   function renderRecords() {
-    recordTabsEl.textContent = '';
-    DIFFS.forEach(function (d) {
+    var tabCfg = S.DIFFICULTIES[recordTab];
+    var makeTab = function (parent, text, active, onClick) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.textContent = S.DIFFICULTIES[d].label + ' ' + save.solved[d].length;
-      b.classList.toggle('active', d === recordTab);
-      b.addEventListener('click', function () { recordTab = d; renderRecords(); });
-      recordTabsEl.appendChild(b);
+      b.textContent = text;
+      b.classList.toggle('active', active);
+      b.addEventListener('click', onClick);
+      parent.appendChild(b);
+    };
+    recordSizeTabsEl.textContent = '';
+    S.SIZES.forEach(function (n) {
+      var total = S.LEVELS.reduce(function (sum, lv) { return sum + save.solved[diffKey(n, lv.key)].length; }, 0);
+      makeTab(recordSizeTabsEl, n + '×' + n + ' (' + total + ')', n === tabCfg.size, function () {
+        recordTab = diffKey(n, tabCfg.level); renderRecords();
+      });
+    });
+    recordLevelTabsEl.textContent = '';
+    S.LEVELS.forEach(function (lv) {
+      var key = diffKey(tabCfg.size, lv.key);
+      makeTab(recordLevelTabsEl, lv.label + ' ' + save.solved[key].length, lv.key === tabCfg.level, function () {
+        recordTab = key; renderRecords();
+      });
     });
 
     document.querySelector('label[for="puzzle-id-input"]').textContent =
@@ -676,7 +744,7 @@
   }
 
   function openPuzzleById(difficulty, id) {
-    if (busy) return;
+    if (isBusy()) return;
     var g = save.games[difficulty];
     var alreadyOpen = g && g.puzzle && g.puzzle.id === id;
     if (!alreadyOpen && hasProgress(g)) {
@@ -688,7 +756,7 @@
     closeDialog(recordsDialog);
     if (alreadyOpen) { openGame(difficulty); return; }
     save.current = difficulty;
-    diffBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.diff === difficulty); });
+    renderSelectors();
     game = null;
     clearBoard();
     newGame(difficulty, id);
@@ -757,7 +825,7 @@
   setInterval(function () {
     var now = Date.now(), dt = now - lastTick;
     lastTick = now;
-    if (!game || game.solved || busy || document.visibilityState !== 'visible') return;
+    if (!game || game.solved || isBusy() || document.visibilityState !== 'visible') return;
     game.elapsed = (game.elapsed || 0) + Math.min(dt, 2000); // 폰이 잠들었다 깨도 시간이 튀지 않게
     renderTimer();
     if (++tickCount % 5 === 0) persist();

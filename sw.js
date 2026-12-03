@@ -1,6 +1,6 @@
 // 서비스 워커: 앱 파일을 저장해두고 인터넷 없이도 열리게 한다.
 // 파일을 고치면 아래 버전 숫자를 올려야 사용자 폰에서도 새 버전으로 바뀐다.
-var CACHE = 'slitherlink-v3';
+var CACHE = 'slitherlink-v4';
 var FILES = [
   './',
   'index.html',

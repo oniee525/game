@@ -28,10 +28,15 @@
         <h1>질긴고리</h1>
         <button type="button" id="settings" class="icon-btn" aria-label="설정">⚙</button>
       </div>
-      <div class="difficulty" role="tablist" aria-label="난이도">
-        <button type="button" data-diff="easy" role="tab">쉬움<small>5×5 · <b data-count="easy">0</b>개 완성</small></button>
-        <button type="button" data-diff="normal" role="tab">보통<small>7×7 · <b data-count="normal">0</b>개 완성</small></button>
-        <button type="button" data-diff="hard" role="tab">어려움<small>10×10 · <b data-count="hard">0</b>개 완성</small></button>
+      <div class="difficulty sizes" role="tablist" aria-label="판 크기">
+        <button type="button" data-size="5" role="tab">5×5</button>
+        <button type="button" data-size="7" role="tab">7×7</button>
+        <button type="button" data-size="10" role="tab">10×10</button>
+        <button type="button" data-size="15" role="tab">15×15</button>
+      </div>
+      <div class="difficulty levels" role="tablist" aria-label="난이도">
+        <button type="button" data-level="easy" role="tab">입문<small><b data-count="easy">0</b>개 완성</small></button>
+        <button type="button" data-level="hard" role="tab">조금 어려움<small><b data-count="hard">0</b>개 완성</small></button>
       </div>
     </header>
 
@@ -82,7 +87,8 @@
       <h2>기록</h2>
       <button type="submit" class="close" aria-label="닫기">✕</button>
     </form>
-    <div class="record-tabs" id="record-tabs"></div>
+    <div class="record-tabs sizes" id="record-size-tabs"></div>
+    <div class="record-tabs levels" id="record-level-tabs"></div>
     <p class="record-summary" id="record-summary"></p>
     <div class="record-list" id="record-list"></div>
     <form class="open-by-id" id="open-by-id">
