@@ -170,7 +170,6 @@ h1 { margin: 0; font-size: 22px; text-align: center; letter-spacing: -0.5px; }
   fill: var(--clue);
   font-weight: 700;
   text-anchor: middle;
-  dominant-baseline: central;
 }
 #board .clue.done { fill: var(--clue-done); }
 #board .clue.over { fill: var(--clue-over); }

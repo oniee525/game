@@ -295,7 +295,9 @@
       cellEls.push(el('rect', { x: (i % C) + 0.04, y: Math.floor(i / C) + 0.04, width: 0.92, height: 0.92, rx: 0.08, 'class': 'cellfill' }, cellLayer));
       var n = game.puzzle.clues[i];
       if (n < 0) { clueEls.push(null); continue; }
-      var t = el('text', { x: (i % C) + 0.5, y: Math.floor(i / C) + 0.53, 'font-size': 0.62, 'class': 'clue' }, clueLayer);
+      // 숫자를 칸 한가운데에: y는 칸 중심, dy로 숫자 높이의 절반만큼 내린다
+      // (dominant-baseline 은 아이폰 사파리에서 안 먹어서 쓰지 않음)
+      var t = el('text', { x: (i % C) + 0.5, y: Math.floor(i / C) + 0.5, dy: '0.35em', 'font-size': 0.62, 'class': 'clue' }, clueLayer);
       t.textContent = String(n);
       clueEls.push(t);
     }
