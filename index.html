@@ -11,12 +11,23 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="질긴고리">
+  <script>
+    // 화면이 깜빡이지 않게 저장된 테마를 먼저 적용
+    try {
+      var t = (JSON.parse(localStorage.getItem('slitherlink-save-v1')) || {}).settings;
+      if (t && (t.theme === 'light' || t.theme === 'dark')) document.documentElement.dataset.theme = t.theme;
+    } catch (e) {}
+  </script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <main class="app">
     <header class="top">
-      <h1>질긴고리</h1>
+      <div class="title-row">
+        <span id="timer" class="timer" aria-label="걸린 시간">00:00</span>
+        <h1>질긴고리</h1>
+        <button type="button" id="settings" class="icon-btn" aria-label="설정">⚙</button>
+      </div>
       <div class="difficulty" role="tablist" aria-label="난이도">
         <button type="button" data-diff="easy" role="tab">쉬움<small>5×5 · <b data-count="easy">0</b>개 완성</small></button>
         <button type="button" data-diff="normal" role="tab">보통<small>7×7 · <b data-count="normal">0</b>개 완성</small></button>
@@ -41,6 +52,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5l5 5L10 19H5v-5z" class="box"/><path d="M4 21h16" class="box"/></svg>
         <span>지우개</span>
       </button>
+      <button type="button" data-tool="cell" role="radio" title="칸 색칠: 안쪽 → 바깥 → 지우기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1" class="in"/><rect x="11" y="11" width="10" height="10" rx="1" class="out"/></svg>
+        <span>칸 색칠</span>
+      </button>
     </div>
 
     <section class="board-wrap">
@@ -57,7 +72,8 @@
     </nav>
 
     <p class="help">
-      숫자는 그 칸을 둘러싼 선의 개수. 끊기지 않는 고리 하나를 만들면 완성!
+      숫자는 그 칸을 둘러싼 선의 개수. 끊기지 않는 고리 하나를 만들면 완성!<br>
+      점을 따라 손가락으로 쭉 그으면 선이 연속으로 그어져.
     </p>
   </main>
 
@@ -76,6 +92,29 @@
         <button type="submit">열기</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="settings-dialog">
+    <form method="dialog" class="dialog-head">
+      <h2>설정</h2>
+      <button type="submit" class="close" aria-label="닫기">✕</button>
+    </form>
+    <div class="settings-list">
+      <label class="switch-row"><span>타이머 보이기</span><input type="checkbox" data-setting="timer"><i></i></label>
+      <label class="switch-row"><span>드래그로 연속 선 긋기</span><input type="checkbox" data-setting="drag"><i></i></label>
+      <label class="switch-row"><span>완성된 숫자 주변 자동 X</span><input type="checkbox" data-setting="autoCross"><i></i></label>
+      <label class="switch-row"><span>완료된 숫자를 회색으로 보이기</span><input type="checkbox" data-setting="grayDone"><i></i></label>
+      <label class="switch-row"><span>잘못된 숫자 빨간색으로 표시</span><input type="checkbox" data-setting="wrongClue"><i></i></label>
+      <label class="switch-row"><span>틀린 선 표시하기 <small>(힌트)</small></span><input type="checkbox" data-setting="mistakes"><i></i></label>
+      <div class="theme-row">
+        <span>화면 테마</span>
+        <div class="segmented" id="theme-buttons">
+          <button type="button" data-theme-choice="auto">자동</button>
+          <button type="button" data-theme-choice="light">밝게</button>
+          <button type="button" data-theme-choice="dark">어둡게</button>
+        </div>
+      </div>
+    </div>
   </dialog>
 
   <script src="js/slither.js"></script>
