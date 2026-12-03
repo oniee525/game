@@ -256,7 +256,7 @@ h1 { margin: 0; font-size: 22px; text-align: center; letter-spacing: -0.5px; }
 /* 도구 모음 */
 .toolbox {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   background: var(--panel);
   border: 1px solid var(--border);

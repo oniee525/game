@@ -11,7 +11,7 @@
   var DEFAULT_DIFF = '5-easy';
   // 예전 버전 난이도 이름 → 새 이름 (만드는 방식이 같아서 퍼즐 번호도 그대로 유지)
   var OLD_DIFFS = { easy: '5-easy', normal: '7-easy', hard: '10-hard' };
-  var TOOLS = ['auto', 'line', 'cross', 'erase', 'cell'];
+  var TOOLS = ['line', 'cross', 'erase', 'cell'];
   var EDGE = 0, CELL = 1;           // 바뀐 것이 선인지 칸인지
   var CELL_NONE = 0, CELL_IN = 1, CELL_OUT = 2;
 
@@ -49,7 +49,7 @@
 
   // 저장 데이터 모양:
   // {
-  //   version, current: '5-easy', tool: 'auto', settings: {...},
+  //   version, current: '5-easy', tool: 'line', settings: {...},
   //   games: { '5-easy': game, ... },                 난이도별 풀던 판
   //   solved: { '5-easy': [{ id, at, time }], ... }   완성한 퍼즐 (번호, 완성 시각, 걸린 시간 ms)
   // }
@@ -85,7 +85,7 @@
     } catch (e) { data = null; }
 
     var fresh = {
-      version: SAVE_VERSION, current: DEFAULT_DIFF, tool: 'auto',
+      version: SAVE_VERSION, current: DEFAULT_DIFF, tool: 'line',
       settings: Object.assign({}, DEFAULT_SETTINGS),
       games: {}, solved: {}
     };
@@ -506,10 +506,9 @@
   // ------------------------------------------------------------
   function nextEdgeValue(cur, tool) {
     switch (tool) {
-      case 'line': return cur === S.LINE ? S.UNKNOWN : S.LINE;
       case 'cross': return cur === S.CROSS ? S.UNKNOWN : S.CROSS;
       case 'erase': return S.UNKNOWN;
-      default: return cur === S.UNKNOWN ? S.LINE : cur === S.LINE ? S.CROSS : S.UNKNOWN; // 자동
+      default: return cur === S.LINE ? S.UNKNOWN : S.LINE; // 선
     }
   }
 
@@ -517,7 +516,7 @@
   function dragEdgeValue(cur, tool) {
     if (tool === 'erase') return S.UNKNOWN;
     if (tool === 'cross') return cur === S.CROSS ? S.UNKNOWN : S.CROSS;
-    return cur === S.LINE ? S.UNKNOWN : S.LINE; // 자동, 선
+    return cur === S.LINE ? S.UNKNOWN : S.LINE; // 선
   }
 
   function nextCellValue(cur) { return (cur + 1) % 3; } // 없음 → 안쪽 → 바깥 → 없음
