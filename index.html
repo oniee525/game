@@ -74,6 +74,7 @@
       <button type="button" id="redo" aria-label="다시하기">↷<span>다시하기</span></button>
       <button type="button" id="new" aria-label="새 퍼즐">＋<span>새 퍼즐</span></button>
       <button type="button" id="records" aria-label="기록">☰<span>기록</span></button>
+      <button type="button" id="challenge" aria-label="대결 링크 보내기">⚔<span>대결</span></button>
     </nav>
 
     <p class="help">
@@ -81,6 +82,8 @@
       점을 따라 손가락으로 쭉 그으면 선이 연속으로 그어져.
     </p>
   </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <dialog id="records-dialog">
     <form method="dialog" class="dialog-head">

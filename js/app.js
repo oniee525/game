@@ -344,6 +344,12 @@
     if (game.solved) {
       showStatus('완성! 🎉', '새 퍼즐', function () { newGame(save.current); }, true,
         '걸린 시간 ' + formatTime(game.elapsed));
+      var shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'secondary';
+      shareBtn.textContent = '⚔ 결과 보내기';
+      shareBtn.addEventListener('click', shareChallenge);
+      statusEl.appendChild(shareBtn);
     } else if (!isBusy()) {
       hideStatus();
     }
@@ -743,23 +749,25 @@
     });
   }
 
+  // 퍼즐을 열었으면 true, 취소했으면 false
   function openPuzzleById(difficulty, id) {
-    if (isBusy()) return;
+    if (isBusy()) return false;
     var g = save.games[difficulty];
     var alreadyOpen = g && g.puzzle && g.puzzle.id === id;
     if (!alreadyOpen && hasProgress(g)) {
       var msg = difficulty === save.current
         ? '지금 퍼즐을 버리고 이 퍼즐을 열까?'
         : S.DIFFICULTIES[difficulty].label + '에서 풀던 퍼즐을 버리고 이 퍼즐을 열까?';
-      if (!window.confirm(msg)) return;
+      if (!window.confirm(msg)) return false;
     }
     closeDialog(recordsDialog);
-    if (alreadyOpen) { openGame(difficulty); return; }
+    if (alreadyOpen) { openGame(difficulty); return true; }
     save.current = difficulty;
     renderSelectors();
     game = null;
     clearBoard();
     newGame(difficulty, id);
+    return true;
   }
 
   $('records').addEventListener('click', function () {
@@ -837,10 +845,92 @@
   });
 
   // ------------------------------------------------------------
+  // 대결: 링크로 같은 퍼즐을 보내고, 걸린 시간을 비교한다
+  // 링크 모양: https://주소/game/?d=7-hard&n=4242
+  // ------------------------------------------------------------
+  var toastEl = $('toast');
+  var toastTimer = null;
+  function toast(text) {
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 4000);
+  }
+
+  function challengeUrl(difficulty, id) {
+    return location.origin + location.pathname + '?d=' + encodeURIComponent(difficulty) + '&n=' + id;
+  }
+
+  function shareChallenge() {
+    if (!game) return;
+    var p = game.puzzle;
+    var label = S.DIFFICULTIES[save.current].label + ' #' + formatId(p.id);
+    var url = challengeUrl(save.current, p.id);
+    var text;
+    if (game.solved) {
+      text = '🧩 질긴고리 ' + label + '\n⏱ ' + formatTime(game.elapsed) + '에 완성! 나보다 빨리 풀 수 있어?';
+    } else {
+      var best = findSolved(save.current, p.id);
+      text = '🧩 질긴고리 ' + label + '\n' +
+        (best && typeof best.time === 'number'
+          ? '⏱ 내 기록은 ' + formatTime(best.time) + '! 이길 수 있어?'
+          : '같은 퍼즐로 누가 더 빨리 푸나 대결하자!');
+    }
+    shareOrCopy(text, url);
+  }
+
+  // 폰의 공유창을 띄우고, 안 되면 클립보드에 복사
+  function shareOrCopy(text, url) {
+    var full = text + '\n' + url;
+    if (navigator.share) {
+      navigator.share({ text: text, url: url }).catch(function (err) {
+        if (err && err.name === 'AbortError') return; // 사용자가 공유창을 닫음
+        copyText(full);
+      });
+      return;
+    }
+    copyText(full);
+  }
+
+  function copyText(full) {
+    var manual = function () { window.prompt('아래 내용을 복사해서 친구한테 보내줘', full); };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(full).then(function () {
+        toast('대결 링크를 복사했어! 카톡에 붙여넣어 보내줘');
+      }, manual);
+    } else {
+      manual();
+    }
+  }
+
+  // 주소에 대결 퍼즐 정보가 있으면 읽기
+  function readChallenge() {
+    var params;
+    try { params = new URLSearchParams(location.search); } catch (e) { return null; }
+    var d = params.get('d'), n = parseInt(params.get('n'), 10);
+    if (!d || !S.DIFFICULTIES[d] || !(n >= 1 && n <= S.MAX_ID)) return null;
+    return { difficulty: d, id: n };
+  }
+
+  $('challenge').addEventListener('click', shareChallenge);
+
+  // ------------------------------------------------------------
   // 시작
   // ------------------------------------------------------------
   applyTheme();
-  openGame(save.current);
+  var challenge = readChallenge();
+  if (challenge) {
+    // 새로고침할 때마다 다시 열리지 않게 주소에서 지운다
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* 무시 */ }
+    if (openPuzzleById(challenge.difficulty, challenge.id)) {
+      toast('⚔ 대결 퍼즐이야! ' + S.DIFFICULTIES[challenge.difficulty].label + ' #' + formatId(challenge.id) +
+        ' — 다 풀면 결과를 보내줘');
+    } else {
+      openGame(save.current);
+    }
+  } else {
+    openGame(save.current);
+  }
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', function () {
