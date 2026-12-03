@@ -18,28 +18,65 @@
     <header class="top">
       <h1>질긴고리</h1>
       <div class="difficulty" role="tablist" aria-label="난이도">
-        <button type="button" data-diff="easy" role="tab">쉬움<small>5×5</small></button>
-        <button type="button" data-diff="normal" role="tab">보통<small>7×7</small></button>
-        <button type="button" data-diff="hard" role="tab">어려움<small>10×10</small></button>
+        <button type="button" data-diff="easy" role="tab">쉬움<small>5×5 · <b data-count="easy">0</b>개 완성</small></button>
+        <button type="button" data-diff="normal" role="tab">보통<small>7×7 · <b data-count="normal">0</b>개 완성</small></button>
+        <button type="button" data-diff="hard" role="tab">어려움<small>10×10 · <b data-count="hard">0</b>개 완성</small></button>
       </div>
     </header>
+
+    <div class="toolbox" role="radiogroup" aria-label="도구">
+      <button type="button" data-tool="auto" role="radio" title="자동: 선 → X → 지우기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="9" height="9" rx="1" class="fill"/><rect x="12" y="12" width="9" height="9" rx="1" class="box"/><path d="M14.5 14.5l4 4m0-4l-4 4" class="x"/></svg>
+        <span>자동</span>
+      </button>
+      <button type="button" data-tool="line" role="radio" title="선 긋기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16" class="ln"/><circle cx="4" cy="12" r="2.2" class="fill"/><circle cx="20" cy="12" r="2.2" class="fill"/></svg>
+        <span>선</span>
+      </button>
+      <button type="button" data-tool="cross" role="radio" title="X 표시">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" class="box"/><path d="M8.5 8.5l7 7m0-7l-7 7" class="x"/></svg>
+        <span>X</span>
+      </button>
+      <button type="button" data-tool="erase" role="radio" title="지우개">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5l5 5L10 19H5v-5z" class="box"/><path d="M4 21h16" class="box"/></svg>
+        <span>지우개</span>
+      </button>
+    </div>
 
     <section class="board-wrap">
       <svg id="board" aria-label="퍼즐 판"></svg>
       <div id="status" class="status" hidden></div>
     </section>
+    <p id="puzzle-info" class="puzzle-info"></p>
 
     <nav class="tools">
       <button type="button" id="undo" aria-label="되돌리기">↶<span>되돌리기</span></button>
       <button type="button" id="redo" aria-label="다시하기">↷<span>다시하기</span></button>
       <button type="button" id="new" aria-label="새 퍼즐">＋<span>새 퍼즐</span></button>
+      <button type="button" id="records" aria-label="기록">☰<span>기록</span></button>
     </nav>
 
     <p class="help">
-      점 사이를 탭하면 <b>선 → X → 지우기</b> 순서로 바뀌어.<br>
       숫자는 그 칸을 둘러싼 선의 개수. 끊기지 않는 고리 하나를 만들면 완성!
     </p>
   </main>
+
+  <dialog id="records-dialog">
+    <form method="dialog" class="dialog-head">
+      <h2>기록</h2>
+      <button type="submit" class="close" aria-label="닫기">✕</button>
+    </form>
+    <div class="record-tabs" id="record-tabs"></div>
+    <p class="record-summary" id="record-summary"></p>
+    <div class="record-list" id="record-list"></div>
+    <form class="open-by-id" id="open-by-id">
+      <label for="puzzle-id-input">퍼즐 번호로 열기</label>
+      <div class="row">
+        <input id="puzzle-id-input" type="number" inputmode="numeric" min="1" max="999999" placeholder="1 ~ 999,999" required>
+        <button type="submit">열기</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="js/slither.js"></script>
   <script src="js/app.js"></script>

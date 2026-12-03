@@ -425,6 +425,14 @@
     throw new Error('퍼즐 생성 실패');
   }
 
+  // 퍼즐 번호로 만들기: 같은 난이도 + 같은 번호 → 언제나 같은 퍼즐
+  var MAX_ID = 999999;
+  function generateById(difficulty, id) {
+    var puzzle = generate(difficulty, seededRandom(id));
+    puzzle.id = id;
+    return puzzle;
+  }
+
   // 플레이어가 그린 선이 정답인지 (답이 하나뿐이라 정답과 비교하면 된다)
   function isSolved(puzzle, state) {
     for (var e = 0; e < puzzle.solution.length; e++) {
@@ -444,6 +452,8 @@
     solvableByLogic: solvableByLogic,
     solvableWithTrials: solvableWithTrials,
     generate: generate,
+    generateById: generateById,
+    MAX_ID: MAX_ID,
     isSolved: isSolved,
     seededRandom: seededRandom
   };

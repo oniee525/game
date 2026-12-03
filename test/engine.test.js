@@ -58,4 +58,14 @@ for (const diff of ['easy', 'normal', 'hard']) {
   assert.strictEqual(res.count, 13, '2x2 고리 개수: ' + res.count);
   console.log('2x2 빈 격자 고리 개수 13: OK');
 }
+// 같은 번호는 언제나 같은 퍼즐
+{
+  for (const diff of ['easy', 'normal']) {
+    const a = S.generateById(diff, 12345), b = S.generateById(diff, 12345), c = S.generateById(diff, 12346);
+    assert.deepStrictEqual(a, b, '같은 번호인데 퍼즐이 다름');
+    assert.strictEqual(a.id, 12345);
+    assert.notDeepStrictEqual(a.clues, c.clues, '다른 번호인데 퍼즐이 같음');
+  }
+  console.log('퍼즐 번호 → 같은 퍼즐: OK');
+}
 console.log('모든 테스트 통과');

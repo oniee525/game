@@ -4,7 +4,7 @@ importScripts('slither.js');
 self.onmessage = function (event) {
   var id = event.data.id;
   try {
-    var puzzle = self.Slither.generate(event.data.difficulty);
+    var puzzle = self.Slither.generateById(event.data.difficulty, event.data.puzzleId);
     self.postMessage({ id: id, puzzle: puzzle });
   } catch (err) {
     self.postMessage({ id: id, error: String(err && err.message || err) });
