@@ -2,7 +2,7 @@
 // 인터넷이 되면 항상 최신 파일을 먼저 받아오고(받으면서 저장도 갱신),
 // 인터넷이 안 되면 저장해둔 파일을 보여준다.
 // 파일 목록이 바뀌면 아래 버전 숫자를 올려줘.
-var CACHE = 'slitherlink-v6';
+var CACHE = 'slitherlink-v7';
 var FILES = [
   './',
   'index.html',

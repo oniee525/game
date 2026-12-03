@@ -32,6 +32,7 @@
   var timerEl = $('timer');
   var undoBtn = $('undo');
   var redoBtn = $('redo');
+  var clearBtn = $('clear');
   var newBtn = $('new');
   var recordsDialog = $('records-dialog');
   var settingsDialog = $('settings-dialog');
@@ -400,6 +401,7 @@
     var playable = !!game && !isBusy();
     undoBtn.disabled = !playable || game.solved || game.history.length === 0;
     redoBtn.disabled = !playable || game.solved || game.future.length === 0;
+    clearBtn.disabled = !playable || game.solved || !hasMarks();
     newBtn.disabled = isBusy();
     toolBtns.forEach(function (b) {
       var on = b.dataset.tool === save.tool;
@@ -498,6 +500,28 @@
     var entry = game.future.pop();
     entry.forEach(function (c) { (c[0] === EDGE ? game.state : game.cells)[c[1]] = c[3]; });
     game.history.push(entry);
+    afterChange();
+  }
+
+  // 판에 그린 게 하나라도 있는지 (선, X, 칸 색칠)
+  function hasMarks() {
+    return game.state.some(function (v) { return v !== S.UNKNOWN; }) ||
+      game.cells.some(function (v) { return v !== CELL_NONE; });
+  }
+
+  // 전체 지우기: 되돌리기 한 번으로 되살릴 수 있게 동작 하나로 기록한다.
+  // 타이머는 그대로 둔다 (지우고 다시 시작해서 시간을 줄이는 걸 막으려고).
+  function clearAll() {
+    if (!game || game.solved || isBusy() || !hasMarks()) return;
+    if (!window.confirm('선, X, 칸 색칠을 모두 지울까?\n(되돌리기로 다시 살릴 수 있어)')) return;
+    var entry = [];
+    game.state.forEach(function (v, e) {
+      if (v !== S.UNKNOWN) { entry.push([EDGE, e, v, S.UNKNOWN]); game.state[e] = S.UNKNOWN; }
+    });
+    game.cells.forEach(function (v, i) {
+      if (v !== CELL_NONE) { entry.push([CELL, i, v, CELL_NONE]); game.cells[i] = CELL_NONE; }
+    });
+    commit(entry);
     afterChange();
   }
 
@@ -657,6 +681,7 @@
 
   undoBtn.addEventListener('click', undo);
   redoBtn.addEventListener('click', redo);
+  clearBtn.addEventListener('click', clearAll);
 
   newBtn.addEventListener('click', function () {
     if (isBusy()) return;

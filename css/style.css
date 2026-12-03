@@ -211,8 +211,8 @@ h1 { margin: 0; font-size: 22px; text-align: center; letter-spacing: -0.5px; }
 
 .tools {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
 }
 
 .tools button {
@@ -230,7 +230,7 @@ h1 { margin: 0; font-size: 22px; text-align: center; letter-spacing: -0.5px; }
   align-items: center;
   gap: 4px;
 }
-.tools button span { font-size: 12px; white-space: nowrap; }
+.tools button span { font-size: 11px; white-space: nowrap; letter-spacing: -0.3px; }
 .tools button:disabled { opacity: 0.4; cursor: default; }
 
 /* 잠깐 떴다 사라지는 안내 */
